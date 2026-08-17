@@ -4,6 +4,9 @@ import {
   sanitizeMinutes, formatRemaining, progress, startOfWeek, weeklyCount,
   toExport, exportFilename, moodName, formatMinutes, formatClock,
   formatDay, firstLine, makeSession,
+  storageAvailable, loadSessions, addSession, patchSession, removeSession,
+  loadActive, saveActive, clearActive, loadLastMinutes, saveLastMinutes,
+  resetForTest,
 } from '../js/store.js';
 
 test('sanitizeMinutes: 범위를 1~120으로 자른다', () => {
@@ -124,4 +127,69 @@ test('makeSession: id는 시작 시각의 ISO 문자열', () => {
   assert.equal(s.completed, true);
   assert.equal(s.mood, null);
   assert.equal(s.note, '');
+});
+
+test('저장: localStorage가 없으면 메모리로 넘어간다', () => {
+  resetForTest();
+  assert.equal(storageAvailable(), false);
+});
+
+test('저장: 세션을 넣고 최신순으로 읽는다', () => {
+  resetForTest();
+  assert.deepEqual(loadSessions(), []);
+
+  const older = makeSession({ startedAt: 1000, plannedSec: 600, actualSec: 600, completed: true });
+  const newer = makeSession({ startedAt: 2000, plannedSec: 600, actualSec: 600, completed: true });
+  addSession(older);
+  addSession(newer);
+
+  const list = loadSessions();
+  assert.equal(list.length, 2);
+  assert.equal(list[0].startedAt, 2000, '최신이 앞에 와야 한다');
+  assert.equal(list[1].startedAt, 1000);
+});
+
+test('저장: patchSession으로 기분과 글을 따로 갱신한다', () => {
+  resetForTest();
+  const s = makeSession({ startedAt: 5000, plannedSec: 720, actualSec: 720, completed: true });
+  addSession(s);
+
+  const afterMood = patchSession(s.id, { mood: 3 });
+  assert.equal(afterMood.mood, 3);
+  assert.equal(afterMood.note, '');
+
+  const afterNote = patchSession(s.id, { note: '조용했다' });
+  assert.equal(afterNote.mood, 3, '기분이 유지돼야 한다');
+  assert.equal(afterNote.note, '조용했다');
+
+  assert.equal(patchSession('없는id', { mood: 1 }), null);
+});
+
+test('저장: removeSession', () => {
+  resetForTest();
+  const a = makeSession({ startedAt: 1000, plannedSec: 600, actualSec: 600, completed: true });
+  const b = makeSession({ startedAt: 2000, plannedSec: 600, actualSec: 600, completed: true });
+  addSession(a); addSession(b);
+  removeSession(a.id);
+  const list = loadSessions();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, b.id);
+});
+
+test('저장: 진행 중 세션', () => {
+  resetForTest();
+  assert.equal(loadActive(), null);
+  saveActive({ startedAt: 100, plannedSec: 600, endTime: 600100 });
+  assert.deepEqual(loadActive(), { startedAt: 100, plannedSec: 600, endTime: 600100 });
+  clearActive();
+  assert.equal(loadActive(), null);
+});
+
+test('저장: 마지막으로 고른 시간을 기억한다', () => {
+  resetForTest();
+  assert.equal(loadLastMinutes(), 10, '처음엔 10분');
+  saveLastMinutes(15);
+  assert.equal(loadLastMinutes(), 15);
+  saveLastMinutes(999);
+  assert.equal(loadLastMinutes(), 120, '저장할 때도 범위를 자른다');
 });

@@ -87,3 +87,125 @@ export function makeSession({ startedAt, plannedSec, actualSec, completed }) {
     note: '',
   };
 }
+
+// ── 저장 ───────────────────────────────────────────────
+// localStorage를 쓸 수 없으면(프라이빗 모드, node) 메모리로 조용히 넘어간다.
+// 기록이 남지 않는 것보다 앱이 죽는 것이 나쁘다.
+
+const SESSIONS_KEY = 'meditation.sessions.v1';
+const ACTIVE_KEY = 'meditation.active.v1';
+const BROKEN_KEY = 'meditation.sessions.broken';
+const LAST_MINUTES_KEY = 'meditation.lastMinutes.v1';
+
+const memory = new Map();
+let usingMemory = false;
+
+function backend() {
+  if (usingMemory) return null;
+  try {
+    if (typeof localStorage === 'undefined') throw new Error('localStorage 없음');
+    const probe = '__meditation_probe__';
+    localStorage.setItem(probe, '1');
+    localStorage.removeItem(probe);
+    return localStorage;
+  } catch {
+    usingMemory = true;
+    return null;
+  }
+}
+
+function read(key) {
+  const b = backend();
+  if (b) return b.getItem(key);
+  return memory.has(key) ? memory.get(key) : null;
+}
+
+function write(key, value) {
+  const b = backend();
+  if (b) b.setItem(key, value);
+  else memory.set(key, value);
+}
+
+function drop(key) {
+  const b = backend();
+  if (b) b.removeItem(key);
+  else memory.delete(key);
+}
+
+export function storageAvailable() {
+  backend();
+  return !usingMemory;
+}
+
+export function resetForTest() {
+  memory.clear();
+  usingMemory = false;
+}
+
+export function loadSessions() {
+  const raw = read(SESSIONS_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('배열이 아님');
+    return parsed;
+  } catch {
+    // 깨진 데이터는 지우지 않고 따로 옮겨둔다. 되살릴 여지를 남긴다.
+    write(BROKEN_KEY, raw);
+    write(SESSIONS_KEY, '[]');
+    return [];
+  }
+}
+
+function writeSessions(list) {
+  write(SESSIONS_KEY, JSON.stringify(list));
+}
+
+export function addSession(session) {
+  const list = loadSessions();
+  list.push(session);
+  list.sort((a, b) => b.startedAt - a.startedAt);
+  writeSessions(list);
+  return session;
+}
+
+export function patchSession(id, patch) {
+  const list = loadSessions();
+  const i = list.findIndex((s) => s.id === id);
+  if (i === -1) return null;
+  list[i] = { ...list[i], ...patch };
+  writeSessions(list);
+  return list[i];
+}
+
+export function removeSession(id) {
+  writeSessions(loadSessions().filter((s) => s.id !== id));
+}
+
+export function loadActive() {
+  const raw = read(ACTIVE_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    drop(ACTIVE_KEY);
+    return null;
+  }
+}
+
+export function saveActive(active) {
+  write(ACTIVE_KEY, JSON.stringify(active));
+}
+
+export function clearActive() {
+  drop(ACTIVE_KEY);
+}
+
+export function loadLastMinutes() {
+  const raw = read(LAST_MINUTES_KEY);
+  return raw === null ? 10 : sanitizeMinutes(raw);
+}
+
+export function saveLastMinutes(minutes) {
+  write(LAST_MINUTES_KEY, String(sanitizeMinutes(minutes)));
+}
