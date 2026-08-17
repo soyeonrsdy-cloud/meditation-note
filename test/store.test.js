@@ -258,3 +258,56 @@ test('저장: 깨진 진행 중 세션은 조용히 버려진다', () => {
   const keyValue = readRawForTest('meditation.active.v1');
   assert.equal(keyValue, null);
 });
+
+test('저장: localStorage가 있으면 실제로 거기에 쓴다', () => {
+  const originalLocalStorage = globalThis.localStorage;
+  const m = new Map();
+
+  try {
+    // 가짜 localStorage 심기
+    globalThis.localStorage = {
+      getItem: (k) => (m.has(k) ? m.get(k) : null),
+      setItem: (k, v) => m.set(k, String(v)),
+      removeItem: (k) => m.delete(k),
+    };
+
+    resetForTest();
+
+    // 1. storageAvailable()이 true인지 확인 (메모리 폴백이 아니라 진짜 경로)
+    assert.equal(storageAvailable(), true, 'localStorage를 사용해야 한다');
+
+    // 2. 세션 추가 후 Map 안에 meditation.sessions.v1 키 확인
+    const session = makeSession({ startedAt: 5000, plannedSec: 600, actualSec: 600, completed: true });
+    addSession(session);
+
+    assert.ok(m.has('meditation.sessions.v1'), 'Map에 세션 키가 있어야 한다');
+    const sessionsJson = m.get('meditation.sessions.v1');
+    const parsedSessions = JSON.parse(sessionsJson);
+    assert.equal(parsedSessions.length, 1);
+    assert.equal(parsedSessions[0].id, session.id);
+
+    // 3. saveLastMinutes(15) 후 Map 안에 meditation.lastMinutes.v1이 '15'인지
+    saveLastMinutes(15);
+    assert.ok(m.has('meditation.lastMinutes.v1'), 'Map에 lastMinutes 키가 있어야 한다');
+    assert.equal(m.get('meditation.lastMinutes.v1'), '15');
+
+    // 4. saveActive 후 clearActive를 부르면 Map에서 meditation.active.v1이 사라지는지
+    const activeData = { startedAt: 100, plannedSec: 600, endTime: 600100 };
+    saveActive(activeData);
+    assert.ok(m.has('meditation.active.v1'), 'Map에 active 키가 있어야 한다');
+
+    clearActive();
+    assert.ok(!m.has('meditation.active.v1'), 'Map에서 active 키가 제거돼야 한다');
+
+    // 5. 프로브 키가 남아 있지 않은지 확인
+    assert.ok(!m.has('__meditation_probe__'), '프로브 키가 남아 있으면 안 된다');
+  } finally {
+    // 뒷정리: 기존 localStorage 복원
+    if (originalLocalStorage !== undefined) {
+      globalThis.localStorage = originalLocalStorage;
+    } else {
+      delete globalThis.localStorage;
+    }
+    resetForTest();
+  }
+});
