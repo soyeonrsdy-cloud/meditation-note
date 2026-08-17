@@ -1,0 +1,153 @@
+/* E · 창가 아침빛 — 색을 칠하는 대신 빛으로 만든다. 새 선을 그리지 않는다. */
+
+:root {
+  --bg: #FCFDFA;
+  --fg: #2F3730;
+  --dim: rgba(47, 55, 48, .34);
+  --dimmer: rgba(47, 55, 48, .24);
+  --accent: #8CBF62;
+  --accent-ink: #57883A;
+  --font: -apple-system, 'Apple SD Gothic Neo', sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  overflow: hidden;
+}
+
+.light { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.light--sun  { background: radial-gradient(78% 52% at 80% 4%, rgba(255, 231, 168, .80), transparent 58%); }
+.light--leaf { background: radial-gradient(60% 40% at 12% 96%, rgba(190, 222, 168, .42), transparent 62%); }
+
+#app { position: relative; z-index: 1; height: 100%; }
+
+.screen {
+  display: none;
+  height: 100%;
+  flex-direction: column;
+  padding: max(34px, env(safe-area-inset-top)) 26px max(30px, env(safe-area-inset-bottom));
+}
+.screen.is-active { display: flex; }
+
+/* 화면 전환 크로스페이드 — 기분에서 쓰기로 넘어갈 때만 쓴다 */
+.screen.is-fading { animation: fade-in 400ms ease both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* 맨 윗줄 */
+.topline {
+  appearance: none; background: none; border: 0; padding: 0;
+  font-family: var(--font); font-size: 10.5px; letter-spacing: .16em;
+  text-transform: uppercase; font-weight: 500; color: var(--dim);
+  text-align: left; cursor: pointer;
+}
+.topline--static { cursor: default; }
+.writeline { display: flex; align-items: center; gap: 8px; letter-spacing: .1em; }
+
+/* 가운데 영역 */
+.middle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.middle--gap { gap: 34px; }
+.middle--top { justify-content: flex-start; align-items: stretch; padding-top: 34px; }
+
+/* 큰 숫자 */
+.bignum {
+  appearance: none; background: none; border: 0; padding: 0; cursor: pointer;
+  font-family: var(--font); color: var(--fg);
+  display: flex; align-items: baseline; gap: 5px; line-height: .88;
+}
+.bignum b { font-weight: 100; font-size: 82px; letter-spacing: -.045em; }
+.bignum span { font-size: 14px; font-weight: 400; color: rgba(47, 55, 48, .46); }
+
+/* 시간 선택 줄 */
+.presets { display: flex; gap: 8px; margin-top: 34px; }
+.presets button {
+  appearance: none; background: none; border: 0; cursor: pointer;
+  font-family: var(--font); font-size: 12.5px; color: var(--dim);
+  min-width: 40px; height: 32px; border-radius: 16px; padding: 0 4px;
+}
+.presets button.is-on {
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px rgba(140, 191, 98, .85);
+  background: rgba(140, 191, 98, .10);
+}
+
+/* 버튼 */
+.pill {
+  appearance: none; cursor: pointer; font-family: var(--font);
+  height: 48px; border-radius: 24px;
+  border: 1.5px solid var(--accent); background: rgba(140, 191, 98, .07);
+  color: var(--accent-ink); font-size: 13px; letter-spacing: .2em; font-weight: 500;
+}
+.faint {
+  appearance: none; background: none; border: 0; cursor: pointer;
+  font-family: var(--font); font-size: 11.5px; letter-spacing: .18em;
+  color: var(--dimmer); padding: 12px 0 0;
+}
+
+.warning { font-size: 11.5px; color: var(--dim); text-align: center; margin: 0 0 12px; line-height: 1.5; }
+
+/* 명상 중 */
+.sit-tap { flex: 1; display: flex; flex-direction: column; }
+.ring { width: 150px; height: 150px; }
+#sit-glow { transition: opacity 1.5s linear; }
+#sit-arc { transition: stroke-dashoffset 1s linear; }
+.remaining {
+  font-weight: 100; font-size: 34px; letter-spacing: -.03em;
+  color: var(--dimmer); margin-top: 26px; opacity: 0;
+  transition: opacity 300ms ease;
+}
+.remaining.is-shown { opacity: 1; }
+
+/* 기분 */
+.ask { font-size: 15px; color: rgba(47, 55, 48, .62); margin: 0; }
+.ask--left { text-align: left; font-size: 14.5px; margin: 24px 0 13px; }
+.moods { display: flex; gap: 19px; }
+.moods button {
+  appearance: none; background: none; border: 0; padding: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  font-family: var(--font); font-size: 11px; color: var(--dim);
+}
+.dot { display: block; width: 44px; height: 44px; border-radius: 50%; }
+.dot--1 { background: rgba(140, 191, 98, .20); box-shadow: inset 0 0 0 1px rgba(140, 191, 98, .45); }
+.dot--2 { background: rgba(140, 191, 98, .55); }
+.dot--3 { background: var(--accent); }
+.dot--sm { width: 13px; height: 13px; }
+.dot--empty { background: none; box-shadow: inset 0 0 0 1px rgba(47, 55, 48, .18); }
+
+/* 쓰기 — 박스도 밑줄도 없다. 화면 전체가 쓰는 자리다. */
+.note {
+  flex: 1; width: 100%; appearance: none; border: 0; background: none; outline: none;
+  resize: none; font-family: var(--font); font-size: 15px; line-height: 1.75;
+  color: var(--fg); padding: 0;
+}
+.note::placeholder { color: rgba(47, 55, 48, .28); }
+
+/* 지난 기록 */
+.list { flex: 1; overflow-y: auto; list-style: none; margin: 16px 0 0; padding: 0; -webkit-overflow-scrolling: touch; }
+.list li { display: flex; gap: 11px; align-items: flex-start; padding: 14px 0; cursor: pointer; }
+.list li + li { box-shadow: inset 0 1px 0 rgba(47, 55, 48, .07); }
+.list .dot { width: 11px; height: 11px; margin-top: 4px; flex: none; }
+.row-body { min-width: 0; flex: 1; }
+.row-when { font-size: 11.5px; color: var(--dim); }
+.row-note {
+  font-size: 12.5px; line-height: 1.45; margin-top: 3px; color: rgba(47, 55, 48, .86);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--dimmer); margin: 0; }
+
+/* 상세 */
+.detail-day { font-size: 13px; color: rgba(47, 55, 48, .52); margin: 0; }
+.detail-mood { display: flex; align-items: center; gap: 11px; margin-top: 16px; }
+.detail-mood .dot { width: 32px; height: 32px; }
+.detail-mood-name { font-size: 14px; color: var(--accent-ink); font-weight: 500; margin: 0; }
+.detail-length { font-size: 11.5px; color: var(--dim); margin: 2px 0 0; }
+.detail-note {
+  font-size: 13.5px; line-height: 1.75; color: rgba(47, 55, 48, .88);
+  margin: 26px 0 0; white-space: pre-wrap; overflow-y: auto;
+}

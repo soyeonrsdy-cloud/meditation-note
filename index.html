@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>명상</title>
+<meta name="theme-color" content="#FCFDFA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="명상">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="light light--sun"></div>
+<div class="light light--leaf"></div>
+
+<main id="app">
+
+  <!-- 1. 시작 -->
+  <section class="screen is-active" data-screen="home">
+    <button id="week-line" class="topline" type="button">지난 기록</button>
+    <div class="middle">
+      <button id="minutes-value" class="bignum" type="button">
+        <b>10</b><span>분</span>
+      </button>
+      <div id="minutes-presets" class="presets">
+        <button type="button" data-minutes="5">5</button>
+        <button type="button" data-minutes="10">10</button>
+        <button type="button" data-minutes="15">15</button>
+        <button type="button" data-minutes="20">20</button>
+      </div>
+    </div>
+    <p id="audio-warning" class="warning" hidden>소리를 재생할 수 없어 타이머만 진행됩니다</p>
+    <button id="start-btn" class="pill" type="button">시작</button>
+  </section>
+
+  <!-- 2. 명상 중 -->
+  <section class="screen" data-screen="sit">
+    <div id="sit-tap" class="sit-tap">
+      <div id="sit-planned" class="topline topline--static">10분</div>
+      <div class="middle">
+        <svg class="ring" viewBox="0 0 150 150" aria-hidden="true">
+          <defs>
+            <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(255,236,180,.95)"/>
+              <stop offset="55%" stop-color="rgba(214,232,190,.45)"/>
+              <stop offset="100%" stop-color="rgba(214,232,190,0)"/>
+            </radialGradient>
+          </defs>
+          <circle id="sit-glow" cx="75" cy="75" r="62" fill="url(#glow)" opacity="0.35"/>
+          <circle cx="75" cy="75" r="60" fill="none" stroke="rgba(47,55,48,.10)" stroke-width="1.5"/>
+          <circle id="sit-arc" cx="75" cy="75" r="60" fill="none" stroke="#8CBF62" stroke-width="1.5"
+                  stroke-linecap="round" stroke-dasharray="376.99" stroke-dashoffset="376.99"
+                  transform="rotate(-90 75 75)"/>
+        </svg>
+        <div id="sit-remaining" class="remaining">0:00</div>
+      </div>
+    </div>
+    <button id="quit-btn" class="faint" type="button">그만두기</button>
+  </section>
+
+  <!-- 3. 기분 -->
+  <section class="screen" data-screen="mood">
+    <div id="mood-meta" class="topline topline--static">12분 · 오전 7시 22분</div>
+    <div class="middle middle--gap">
+      <p class="ask">지금 기분</p>
+      <div id="mood-buttons" class="moods">
+        <button type="button" data-mood="1"><i class="dot dot--1"></i><span>흐림</span></button>
+        <button type="button" data-mood="2"><i class="dot dot--2"></i><span>보통</span></button>
+        <button type="button" data-mood="3"><i class="dot dot--3"></i><span>맑음</span></button>
+      </div>
+    </div>
+    <button id="mood-skip" class="faint" type="button">건너뛰기</button>
+  </section>
+
+  <!-- 4. 쓰기 -->
+  <section class="screen" data-screen="write">
+    <div class="topline topline--static writeline">
+      <i id="write-mood-dot" class="dot dot--sm" hidden></i>
+      <span id="write-meta">12분</span>
+    </div>
+    <p class="ask ask--left">오늘 떠오른 생각은?</p>
+    <textarea id="note-input" class="note" placeholder="떠오른 대로" rows="1"></textarea>
+    <button id="save-btn" class="pill" type="button">저장</button>
+  </section>
+
+  <!-- 5. 지난 기록 -->
+  <section class="screen" data-screen="history">
+    <div id="history-week" class="topline topline--static">이번 주 0회</div>
+    <p id="storage-warning" class="warning" hidden>이 브라우저에서는 기록이 저장되지 않습니다</p>
+    <ul id="history-list" class="list"></ul>
+    <p id="history-empty" class="empty" hidden>아직 기록이 없습니다</p>
+    <button id="export-btn" class="faint" type="button">내보내기</button>
+  </section>
+
+  <!-- 6. 상세 -->
+  <section class="screen" data-screen="detail">
+    <button id="detail-back" class="topline" type="button">← 지난 기록</button>
+    <div class="middle middle--top">
+      <p id="detail-day" class="detail-day">오늘 오전 7:22</p>
+      <div class="detail-mood">
+        <i id="detail-mood-dot" class="dot"></i>
+        <div>
+          <p id="detail-mood-name" class="detail-mood-name">맑음</p>
+          <p id="detail-length" class="detail-length">12분 · 끝까지</p>
+        </div>
+      </div>
+      <p id="detail-note" class="detail-note"></p>
+    </div>
+    <button id="delete-btn" class="faint" type="button">지우기</button>
+  </section>
+
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
