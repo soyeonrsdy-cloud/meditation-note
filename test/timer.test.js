@@ -101,6 +101,108 @@ test('wakeLock: 요청이 진행 중일 때 세션이 먼저 끝나면 뒤늦게
   );
 });
 
+test('wakeLock: 요청이 진행 중일 때 세션이 끝나고 새 세션이 시작되면 새 세션도 잠금을 얻는다', async () => {
+  // 버그 재현 순서:
+  // 1) 세션 A 시작 → wake lock 요청 1(미해결로 붙잡아둠)
+  // 2) 세션 A 종료 (releaseWakeLock)
+  // 3) 곧바로 세션 B 시작 → wake lock 요청 2가 나가야 한다(플래그만 쓰면 여기서 막힘)
+  // 4) 요청 1이 뒤늦게 도착 → 낡은 세대이므로 즉시 반납
+  // 5) 요청 2가 도착 → 세션 B의 것이므로 계속 유지
+  await withFakeGlobals(
+    () => {
+      const resolvers = [];
+      const locks = []; // { released }
+      let requestCount = 0;
+      return {
+        document: { addEventListener() {}, visibilityState: 'visible' },
+        navigator: {
+          wakeLock: {
+            request() {
+              requestCount += 1;
+              const lock = { released: false };
+              locks.push(lock);
+              return new Promise((resolve) => {
+                resolvers.push(() => resolve({
+                  release() { lock.released = true; return Promise.resolve(); },
+                  addEventListener() {},
+                }));
+              });
+            },
+          },
+        },
+        get requestCount() { return requestCount; },
+        get locks() { return locks; },
+        resolveRequest(i) { resolvers[i](); },
+      };
+    },
+    async (state) => {
+      const timer = createTimer({ onTick() {}, onEnd() {} });
+
+      // 세션 A: 아직 안 끝난 세션으로 시작해서 요청을 붙잡아둔다.
+      timer.start({ minutes: 10 });
+      assert.equal(state.requestCount, 1, '세션 A가 요청을 냈어야 한다');
+
+      // 세션 A 종료. 요청 1은 여전히 미해결 상태로 남는다.
+      timer.stop();
+
+      // 곧바로 세션 B 시작. 플래그 방식이면 여기서 막혀 요청이 안 나간다.
+      timer.start({ minutes: 10 });
+      assert.equal(state.requestCount, 2, '세션 B도 새로 요청을 냈어야 한다(플래그에 막히면 안 됨)');
+
+      // 요청 1(세션 A분)이 뒤늦게 도착 → 낡은 세대이므로 즉시 반납되어야 한다.
+      state.resolveRequest(0);
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(state.locks[0].released, true, '세션 A의 뒤늦은 잠금은 즉시 반납되어야 한다');
+
+      // 요청 2(세션 B분)가 도착 → 세션 B가 아직 진행 중이므로 유지되어야 한다.
+      state.resolveRequest(1);
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(state.locks[1].released, false, '세션 B의 잠금은 유지되어야 한다');
+
+      timer.stop();
+    },
+  );
+});
+
+test('wakeLock: release()가 거부돼도 unhandled rejection이 발생하지 않는다', async () => {
+  await withFakeGlobals(
+    () => ({
+      document: { addEventListener() {}, visibilityState: 'visible' },
+      navigator: {
+        wakeLock: {
+          request() {
+            return Promise.resolve({
+              release() { return Promise.reject(new Error('release 실패')); },
+              addEventListener() {},
+            });
+          },
+        },
+      },
+    }),
+    async () => {
+      const rejections = [];
+      const onUnhandled = (reason) => rejections.push(reason);
+      process.on('unhandledRejection', onUnhandled);
+      try {
+        const timer = createTimer({ onTick() {}, onEnd() {} });
+        timer.start({ minutes: 10 });
+        await Promise.resolve();
+        await Promise.resolve();
+        timer.stop(); // releaseWakeLock()이 거부되는 release()를 호출한다
+        // 마이크로태스크 큐가 몇 바퀴 돌 시간을 준다.
+        await Promise.resolve();
+        await Promise.resolve();
+        await new Promise((resolve) => setImmediate(resolve));
+      } finally {
+        process.off('unhandledRejection', onUnhandled);
+      }
+      assert.deepEqual(rejections, [], 'release() 거부가 unhandled rejection을 일으키면 안 된다');
+    },
+  );
+});
+
 test('wakeLock: 요청이 진행 중일 때 다시 부르면 중복 요청을 내지 않는다', async () => {
   await withFakeGlobals(
     () => {
