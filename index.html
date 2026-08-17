@@ -68,9 +68,9 @@
     <div class="middle middle--gap">
       <p class="ask">지금 기분</p>
       <div id="mood-buttons" class="moods">
-        <button type="button" data-mood="1"><i class="dot dot--1"></i><span>흐림</span></button>
-        <button type="button" data-mood="2"><i class="dot dot--2"></i><span>보통</span></button>
-        <button type="button" data-mood="3"><i class="dot dot--3"></i><span>맑음</span></button>
+        <button type="button" data-mood="1"><i class="dot dot--1" aria-hidden="true"></i><span>흐림</span></button>
+        <button type="button" data-mood="2"><i class="dot dot--2" aria-hidden="true"></i><span>보통</span></button>
+        <button type="button" data-mood="3"><i class="dot dot--3" aria-hidden="true"></i><span>맑음</span></button>
       </div>
     </div>
     <button id="mood-skip" class="faint" type="button">건너뛰기</button>
@@ -79,11 +79,11 @@
   <!-- 4. 쓰기 -->
   <section class="screen" data-screen="write">
     <div class="topline topline--static writeline">
-      <i id="write-mood-dot" class="dot dot--sm" hidden></i>
+      <i id="write-mood-dot" class="dot dot--sm" hidden aria-hidden="true"></i>
       <span id="write-meta">12분</span>
     </div>
-    <p class="ask ask--left">오늘 떠오른 생각은?</p>
-    <textarea id="note-input" class="note" placeholder="떠오른 대로" rows="1"></textarea>
+    <p id="note-label" class="ask ask--left">오늘 떠오른 생각은?</p>
+    <textarea id="note-input" class="note" placeholder="떠오른 대로" rows="1" aria-labelledby="note-label"></textarea>
     <button id="save-btn" class="pill" type="button">저장</button>
   </section>
 
@@ -102,7 +102,7 @@
     <div class="middle middle--top">
       <p id="detail-day" class="detail-day">오늘 오전 7:22</p>
       <div class="detail-mood">
-        <i id="detail-mood-dot" class="dot"></i>
+        <i id="detail-mood-dot" class="dot" aria-hidden="true"></i>
         <div>
           <p id="detail-mood-name" class="detail-mood-name">맑음</p>
           <p id="detail-length" class="detail-length">12분 · 끝까지</p>
