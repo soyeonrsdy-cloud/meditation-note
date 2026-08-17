@@ -61,7 +61,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test"
   }
 }
 ```
@@ -202,7 +202,7 @@ test('makeSession: id는 시작 시각의 ISO 문자열', () => {
 
 - [ ] **Step 3: 테스트가 실패하는지 확인**
 
-Run: `node --test test/`
+Run: `node --test`
 Expected: FAIL — `Cannot find module '.../js/store.js'`
 
 - [ ] **Step 4: 순수 함수 구현**
@@ -302,7 +302,7 @@ export function makeSession({ startedAt, plannedSec, actualSec, completed }) {
 
 - [ ] **Step 5: 테스트 통과 확인**
 
-Run: `node --test test/`
+Run: `node --test`
 Expected: PASS — 13개 테스트 모두 통과
 
 - [ ] **Step 6: 커밋**
@@ -423,7 +423,7 @@ test('저장: 마지막으로 고른 시간을 기억한다', () => {
 
 - [ ] **Step 2: 테스트가 실패하는지 확인**
 
-Run: `node --test test/`
+Run: `node --test`
 Expected: FAIL — `storageAvailable is not a function` (또는 import 오류)
 
 - [ ] **Step 3: 저장 계층 구현**
@@ -556,7 +556,7 @@ export function saveLastMinutes(minutes) {
 
 - [ ] **Step 4: 테스트 통과 확인**
 
-Run: `node --test test/`
+Run: `node --test`
 Expected: PASS — 19개 테스트 모두 통과
 
 - [ ] **Step 5: 커밋**
@@ -1148,7 +1148,7 @@ test('arcOffset: 진행률 0이면 원이 비고 1이면 다 찬다', () => {
 
 - [ ] **Step 2: 테스트가 실패하는지 확인**
 
-Run: `node --test test/`
+Run: `node --test`
 Expected: FAIL — `Cannot find module '.../js/timer.js'`
 
 - [ ] **Step 3: timer.js 구현**
@@ -1240,7 +1240,7 @@ export function createTimer({ onTick, onEnd }) {
 
 - [ ] **Step 4: 테스트 통과 확인**
 
-Run: `node --test test/`
+Run: `node --test`
 Expected: PASS — store 19개 + timer 2개
 
 `createTimer`는 `document`를 쓰므로 node에서 import되지 않는다. 그래서 순수 함수만 위쪽에 따로 내보냈다 — 테스트는 이 두 개만 다룬다.
