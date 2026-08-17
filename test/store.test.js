@@ -19,6 +19,10 @@ test('sanitizeMinutes: 범위를 1~120으로 자른다', () => {
   assert.equal(sanitizeMinutes('abc'), 10);
   assert.equal(sanitizeMinutes(null), 10);
   assert.equal(sanitizeMinutes(undefined), 10);
+  assert.equal(sanitizeMinutes(''), 10);
+  assert.equal(sanitizeMinutes('   '), 10);
+  assert.equal(sanitizeMinutes('0'), 1);
+  assert.equal(sanitizeMinutes(0), 1);
 });
 
 test('formatRemaining: 경계값', () => {

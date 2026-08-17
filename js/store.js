@@ -5,6 +5,8 @@ const DEFAULT_MINUTES = 10;
 
 export function sanitizeMinutes(input) {
   if (input == null) return DEFAULT_MINUTES;
+  // 빈 문자열이나 공백만 있는 문자열은 "해석할 수 없는 입력"
+  if (typeof input === 'string' && input.trim() === '') return DEFAULT_MINUTES;
   const n = Math.floor(Number(input));
   if (!Number.isFinite(n)) return DEFAULT_MINUTES;
   return Math.min(120, Math.max(1, n));
