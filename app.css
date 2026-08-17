@@ -151,3 +151,8 @@ body {
   font-size: 13.5px; line-height: 1.75; color: rgba(47, 55, 48, .88);
   margin: 26px 0 0; white-space: pre-wrap; overflow-y: auto;
 }
+
+/* 지우기만 예외로 진하게. 다른 흐린 글자(.24)는 대비가 1.6:1이라 사실상 안 보이는데,
+   이것들은 못 찾아도 다음에 찾으면 그만이다. 지우기는 되돌릴 수 없으므로
+   읽히지 않으면 안 된다. .68이면 4.5:1로 WCAG AA를 넘긴다. */
+#delete-btn { color: rgba(47, 55, 48, .68); }
