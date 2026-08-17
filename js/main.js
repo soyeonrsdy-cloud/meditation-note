@@ -1,7 +1,11 @@
 import {
   sanitizeMinutes, loadLastMinutes, saveLastMinutes,
   loadSessions, weeklyCount, storageAvailable,
+  formatRemaining, formatMinutes, formatClock,
+  makeSession, addSession, saveActive, clearActive,
 } from './store.js';
+import { createTimer, arcOffset, elapsedSec } from './timer.js';
+import { startLoop, stopLoop, ringBell } from './audio.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -64,8 +68,79 @@ function showHistory() {
 
 $('#detail-back').addEventListener('click', () => showHistory());
 
+// ── 명상 중 ────────────────────────────────────────────
+const MIN_RECORD_SEC = 30;
+const ARC_CIRCUMFERENCE = 376.99;   // 2πr, r=60
+
+const arc = $('#sit-arc');
+const glow = $('#sit-glow');
+const remainingEl = $('#sit-remaining');
+let hideRemainingId = null;
+
+const timer = createTimer({
+  onTick(remainingMs, p) {
+    arc.setAttribute('stroke-dashoffset', String(arcOffset(p, ARC_CIRCUMFERENCE)));
+    glow.setAttribute('opacity', String(0.35 + p * 0.5));  // 진행에 따라 천천히 밝아진다
+    remainingEl.textContent = formatRemaining(remainingMs);
+  },
+  onEnd(result) {
+    stopLoop();
+    clearActive();
+
+    if (!result.completed && result.actualSec < MIN_RECORD_SEC) {
+      // 잘못 눌렀거나 마음이 바뀐 경우. 기록을 남기지 않는다.
+      refreshHome();
+      show('home');
+      return;
+    }
+
+    if (result.completed) ringBell();
+
+    state.session = addSession(makeSession(result));
+    showMood();
+  },
+});
+
+function showMood() {
+  const s = state.session;
+  $('#mood-meta').textContent = `${formatMinutes(s.actualSec)} · ${formatClock(s.startedAt)}`;
+  show('mood');
+}
+
+function beginSession(minutes, resumeFrom) {
+  const active = timer.start({ minutes, startedAt: resumeFrom });
+  saveActive(active);
+  $('#sit-planned').textContent = `${minutes}분`;
+  hideRemaining();
+  show('sit');
+}
+
+function hideRemaining() {
+  remainingEl.classList.remove('is-shown');
+  clearTimeout(hideRemainingId);
+  hideRemainingId = null;
+}
+
+$('#sit-tap').addEventListener('click', () => {
+  // 숫자를 꺼내 보는 데 손이 한 번 필요하게 만든다
+  remainingEl.classList.add('is-shown');
+  clearTimeout(hideRemainingId);
+  hideRemainingId = setTimeout(hideRemaining, 2000);
+});
+
+$('#quit-btn').addEventListener('click', (e) => {
+  e.stopPropagation();   // 탭 감지 영역까지 올라가지 않게
+  timer.stop();
+});
+
+$('#start-btn').addEventListener('click', async () => {
+  const ok = await startLoop();
+  $('#audio-warning').hidden = ok;
+  beginSession(state.minutes);
+});
+
 // ── 시작 ───────────────────────────────────────────────
 refreshHome();
 show('home');
 
-export { show, state, refreshHome, showHistory };
+export { show, state, refreshHome, showHistory, beginSession };
