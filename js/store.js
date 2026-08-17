@@ -101,14 +101,17 @@ const LAST_MINUTES_KEY = 'meditation.lastMinutes.v1';
 
 const memory = new Map();
 let usingMemory = false;
+let localStorageChecked = false;
 
 function backend() {
   if (usingMemory) return null;
+  if (localStorageChecked) return localStorage;
   try {
     if (typeof localStorage === 'undefined') throw new Error('localStorage 없음');
     const probe = '__meditation_probe__';
     localStorage.setItem(probe, '1');
     localStorage.removeItem(probe);
+    localStorageChecked = true;
     return localStorage;
   } catch {
     usingMemory = true;
@@ -142,6 +145,15 @@ export function storageAvailable() {
 export function resetForTest() {
   memory.clear();
   usingMemory = false;
+  localStorageChecked = false;
+}
+
+export function writeRawForTest(key, value) {
+  write(key, value);
+}
+
+export function readRawForTest(key) {
+  return read(key);
 }
 
 export function loadSessions() {
@@ -205,7 +217,7 @@ export function clearActive() {
 
 export function loadLastMinutes() {
   const raw = read(LAST_MINUTES_KEY);
-  return raw === null ? 10 : sanitizeMinutes(raw);
+  return sanitizeMinutes(raw);
 }
 
 export function saveLastMinutes(minutes) {

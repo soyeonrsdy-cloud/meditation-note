@@ -6,7 +6,7 @@ import {
   formatDay, firstLine, makeSession,
   storageAvailable, loadSessions, addSession, patchSession, removeSession,
   loadActive, saveActive, clearActive, loadLastMinutes, saveLastMinutes,
-  resetForTest,
+  resetForTest, writeRawForTest, readRawForTest,
 } from '../js/store.js';
 
 test('sanitizeMinutes: 범위를 1~120으로 자른다', () => {
@@ -196,4 +196,65 @@ test('저장: 마지막으로 고른 시간을 기억한다', () => {
   assert.equal(loadLastMinutes(), 15);
   saveLastMinutes(999);
   assert.equal(loadLastMinutes(), 120, '저장할 때도 범위를 자른다');
+});
+
+test('저장: 깨진 세션 JSON은 원본을 지우지 않고 백업된다 - 깨진 문자열', () => {
+  resetForTest();
+  // 깨진 JSON 문자열을 직접 저장
+  writeRawForTest('meditation.sessions.v1', '{이건 JSON이 아님');
+
+  // loadSessions()는 빈 배열을 반환해야 함
+  const result = loadSessions();
+  assert.deepEqual(result, []);
+
+  // 원본은 meditation.sessions.broken에 보존돼야 함
+  const backup = readRawForTest('meditation.sessions.broken');
+  assert.equal(backup, '{이건 JSON이 아님');
+});
+
+test('저장: 깨진 세션 JSON은 원본을 지우지 않고 백업된다 - 배열이 아닌 JSON', () => {
+  resetForTest();
+  // 배열이 아닌 올바른 JSON을 저장
+  writeRawForTest('meditation.sessions.v1', '{"a":1}');
+
+  // loadSessions()는 빈 배열을 반환해야 함
+  const result = loadSessions();
+  assert.deepEqual(result, []);
+
+  // 원본은 meditation.sessions.broken에 보존돼야 함
+  const backup = readRawForTest('meditation.sessions.broken');
+  assert.equal(backup, '{"a":1}');
+});
+
+test('저장: 깨진 세션 백업 이후 정상 동작', () => {
+  resetForTest();
+  // 깨진 데이터를 저장하고 복구
+  writeRawForTest('meditation.sessions.v1', '{broken');
+  assert.deepEqual(loadSessions(), []);
+  assert.equal(readRawForTest('meditation.sessions.broken'), '{broken');
+
+  // 새 세션을 추가하면 정상 동작해야 함
+  const session = makeSession({ startedAt: 5000, plannedSec: 600, actualSec: 600, completed: true });
+  addSession(session);
+  const list = loadSessions();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, session.id);
+
+  // loadSessions()를 다시 호출해도 빈 배열이 아닌 저장된 세션을 돌려줘야 함
+  const list2 = loadSessions();
+  assert.equal(list2.length, 1);
+});
+
+test('저장: 깨진 진행 중 세션은 조용히 버려진다', () => {
+  resetForTest();
+  // 깨진 JSON을 진행 중 세션 키에 저장
+  writeRawForTest('meditation.active.v1', '{not valid json');
+
+  // loadActive()는 null을 반환해야 함
+  const result = loadActive();
+  assert.equal(result, null);
+
+  // 키는 완전히 제거돼야 함
+  const keyValue = readRawForTest('meditation.active.v1');
+  assert.equal(keyValue, null);
 });
