@@ -4,9 +4,9 @@ import {
   formatRemaining, formatMinutes, formatClock, formatDay,
   makeSession, addSession, saveActive, clearActive, loadActive,
   patchSession, moodName, firstLine,
-  toExport, exportFilename, removeSession,
+  toExport, exportFilename, removeSession, isActiveStale,
 } from './store.js';
-import { createTimer, arcOffset, elapsedSec } from './timer.js';
+import { createTimer, arcOffset } from './timer.js';
 import { startLoop, stopLoop, ringBell } from './audio.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -266,10 +266,16 @@ $('#sit-tap').addEventListener('click', () => {
   remainingEl.classList.add('is-shown');
   clearTimeout(hideRemainingId);
   hideRemainingId = setTimeout(hideRemaining, 2000);
+
+  // 복구된 세션이라 소리가 무음으로 흐르고 있었다면, 이 탭이 사용자 제스처이므로
+  // 다시 시도하면 성공한다. 성공하면 경고를 치운다.
+  const warning = $('#audio-warning');
+  if (!warning.hidden) {
+    startLoop().then((ok) => { if (ok) warning.hidden = true; });
+  }
 });
 
-$('#quit-btn').addEventListener('click', (e) => {
-  e.stopPropagation();   // 탭 감지 영역까지 올라가지 않게
+$('#quit-btn').addEventListener('click', () => {
   timer.stop();
 });
 
@@ -292,6 +298,13 @@ function restoreActive() {
     startLoop().then((ok) => { $('#audio-warning').hidden = ok; });
     beginSession(active.plannedSec / 60, active.startedAt);
     return true;
+  }
+
+  if (isActiveStale(active, now)) {
+    // 끝난 지 너무 오래됐다 — 실제로 그만큼 앉아 있었다는 근거가 없다.
+    // "끝까지"로 기록하지 않고 그냥 버린다.
+    clearActive();
+    return false;
   }
 
   // 닫혀 있는 동안 끝났다. 완료로 처리하고 기분 화면으로 보낸다.

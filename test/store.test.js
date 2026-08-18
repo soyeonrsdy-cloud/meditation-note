@@ -6,7 +6,7 @@ import {
   formatDay, firstLine, makeSession,
   storageAvailable, loadSessions, addSession, patchSession, removeSession,
   loadActive, saveActive, clearActive, loadLastMinutes, saveLastMinutes,
-  resetForTest, writeRawForTest, readRawForTest,
+  resetForTest, writeRawForTest, readRawForTest, isActiveStale,
 } from '../js/store.js';
 
 test('sanitizeMinutes: 범위를 1~120으로 자른다', () => {
@@ -303,6 +303,16 @@ test('저장: 진행 중 세션 - 파싱 불가한 문자열은 기존처럼 nul
   writeRawForTest('meditation.active.v1', '{not valid json');
   assert.equal(loadActive(), null);
   assert.equal(readRawForTest('meditation.active.v1'), null);
+});
+
+test('isActiveStale: 유예 1시간을 넘겼는지로 판정한다', () => {
+  const now = new Date(2026, 7, 18, 19, 0).getTime();
+
+  assert.equal(isActiveStale({ endTime: now + 60000 }, now), false, 'endTime이 아직 미래');
+  assert.equal(isActiveStale({ endTime: now - 60000 }, now), false, 'endTime이 1분 전');
+  assert.equal(isActiveStale({ endTime: now - 59 * 60000 }, now), false, 'endTime이 59분 전');
+  assert.equal(isActiveStale({ endTime: now - 61 * 60000 }, now), true, 'endTime이 61분 전');
+  assert.equal(isActiveStale(null, now), true, 'active가 null');
 });
 
 test('저장: localStorage가 있으면 실제로 거기에 쓴다', () => {

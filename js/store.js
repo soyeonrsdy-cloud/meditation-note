@@ -228,6 +228,16 @@ export function clearActive() {
   drop(ACTIVE_KEY);
 }
 
+// 앱이 배경에서 죽었다가 한참 뒤에 다시 열리면, 진행 중이던 세션의 endTime이
+// 이미 지나 있어도 실제로 그만큼 앉아 있었다는 근거가 없다. 유예 시간(1시간)을
+// 넘겨서 끝난 활성 세션은 "끝까지 했다"고 기록하지 않고 그냥 버린다.
+const ACTIVE_STALE_GRACE_MS = 60 * 60 * 1000; // 1시간
+
+export function isActiveStale(active, now) {
+  if (!active) return true;
+  return now - active.endTime > ACTIVE_STALE_GRACE_MS;
+}
+
 export function loadLastMinutes() {
   const raw = read(LAST_MINUTES_KEY);
   return sanitizeMinutes(raw);
