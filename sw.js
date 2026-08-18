@@ -1,5 +1,5 @@
 // 배포할 때 이 버전을 올려서 캐시를 갱신한다.
-const CACHE_NAME = 'meditation-v1';
+const CACHE_NAME = 'meditation-v2';
 
 const ASSETS = [
   '.',

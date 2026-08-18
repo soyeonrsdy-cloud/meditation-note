@@ -36,7 +36,7 @@ function show(name, { fade = false } = {}) {
 // ── 시작 화면 ──────────────────────────────────────────
 function refreshHome() {
   const count = weeklyCount(loadSessions(), Date.now());
-  $('#week-line').textContent = count > 0 ? `이번 주 ${count}회` : '지난 기록';
+  $('#week-line').textContent = count > 0 ? String(count) : '지난 기록';
 
   $('#minutes-value').querySelector('b').textContent = String(state.minutes);
   $('#minutes-presets').querySelectorAll('button').forEach((b) => {
