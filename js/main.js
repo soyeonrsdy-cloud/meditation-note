@@ -309,4 +309,11 @@ function restoreActive() {
 refreshHome();
 if (!restoreActive()) show('home');
 
+// 오프라인 캐시. 실패해도 앱 동작에는 영향이 없다.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
 export { show, state, refreshHome, showHistory, beginSession };
