@@ -12,6 +12,10 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+/* display를 지정한 클래스(.dot, .empty 등)는 브라우저 기본 [hidden] 규칙을 이겨버린다.
+   출처 우선순위 때문이라 선택자를 아무리 구체적으로 써도 안 되므로 여기서 한 번에 막는다. */
+[hidden] { display: none !important; }
+
 html, body { height: 100%; }
 
 body {
@@ -114,7 +118,6 @@ body {
   font-family: var(--font); font-size: 11px; color: var(--dim);
 }
 .dot { display: block; width: 44px; height: 44px; border-radius: 50%; }
-.dot[hidden] { display: none; }
 .dot--1 { background: rgba(140, 191, 98, .20); box-shadow: inset 0 0 0 1px rgba(140, 191, 98, .45); }
 .dot--2 { background: rgba(140, 191, 98, .55); }
 .dot--3 { background: var(--accent); }
