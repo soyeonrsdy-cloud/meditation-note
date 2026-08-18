@@ -1,9 +1,10 @@
 import {
   sanitizeMinutes, loadLastMinutes, saveLastMinutes,
   loadSessions, weeklyCount, storageAvailable,
-  formatRemaining, formatMinutes, formatClock,
+  formatRemaining, formatMinutes, formatClock, formatDay,
   makeSession, addSession, saveActive, clearActive,
-  patchSession, moodName,
+  patchSession, moodName, firstLine,
+  toExport, exportFilename, removeSession,
 } from './store.js';
 import { createTimer, arcOffset, elapsedSec } from './timer.js';
 import { startLoop, stopLoop, ringBell } from './audio.js';
@@ -61,13 +62,113 @@ $('#minutes-value').addEventListener('click', () => {
 
 $('#week-line').addEventListener('click', () => showHistory());
 
-// ── 지난 기록 (Task 9에서 채운다) ──────────────────────
-function showHistory() {
+// ── 지난 기록 ──────────────────────────────────────────
+function moodDotClass(mood) {
+  return mood ? `dot dot--${mood}` : 'dot dot--empty';
+}
+
+function renderHistory() {
+  const sessions = loadSessions();
+  const now = Date.now();
+  const count = weeklyCount(sessions, now);
+
+  $('#history-week').textContent = `이번 주 ${count}회`;
   $('#storage-warning').hidden = storageAvailable();
+  $('#history-empty').hidden = sessions.length > 0;
+
+  const list = $('#history-list');
+  list.textContent = '';
+
+  for (const s of sessions) {
+    const li = document.createElement('li');
+    li.dataset.id = s.id;
+    // <li>는 기본적으로 키보드/스크린리더에 노출되지 않으므로
+    // 역할과 포커스를 직접 부여한다 (시각적 스타일은 그대로 둔다)
+    li.setAttribute('role', 'button');
+    li.tabIndex = 0;
+
+    const dot = document.createElement('i');
+    dot.className = moodDotClass(s.mood);
+    dot.setAttribute('aria-hidden', 'true');
+
+    const body = document.createElement('div');
+    body.className = 'row-body';
+
+    const when = document.createElement('div');
+    when.className = 'row-when';
+    when.textContent = `${formatDay(s.startedAt, now)} ${formatClock(s.startedAt)} · ${formatMinutes(s.actualSec)}`;
+
+    // 안 쓴 날은 빈 줄로 남긴다 — 빠진 것처럼 보이지 않게
+    const note = document.createElement('div');
+    note.className = 'row-note';
+    note.textContent = firstLine(s.note);
+
+    body.append(when, note);
+    li.append(dot, body);
+    list.append(li);
+  }
+}
+
+function showHistory() {
+  renderHistory();
   show('history');
 }
 
+$('#history-list').addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-id]');
+  if (li) showDetail(li.dataset.id);
+});
+
+// 키보드로 항목에 접근했을 때(Enter/Space)도 상세로 이동한다
+$('#history-list').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const li = e.target.closest('li[data-id]');
+  if (!li) return;
+  e.preventDefault();
+  showDetail(li.dataset.id);
+});
+
 $('#detail-back').addEventListener('click', () => showHistory());
+
+// ── 상세 ───────────────────────────────────────────────
+function showDetail(id) {
+  const s = loadSessions().find((x) => x.id === id);
+  if (!s) { showHistory(); return; }
+
+  state.detailId = id;
+  const name = moodName(s.mood);
+
+  $('#detail-day').textContent = `${formatDay(s.startedAt, Date.now())} ${formatClock(s.startedAt)}`;
+  $('#detail-mood-dot').className = moodDotClass(s.mood);
+  $('#detail-mood-name').textContent = name ?? '기분 없음';
+  $('#detail-length').textContent = `${formatMinutes(s.actualSec)} · ${s.completed ? '끝까지' : '중단'}`;
+  $('#detail-note').textContent = s.note || '';
+
+  show('detail');
+}
+
+$('#delete-btn').addEventListener('click', () => {
+  // 되돌릴 방법이 없으니 한 번 더 묻는다
+  if (!confirm('이 기록을 지울까요? 되돌릴 수 없습니다.')) return;
+  removeSession(state.detailId);
+  state.detailId = null;
+  showHistory();
+});
+
+// ── 내보내기 ───────────────────────────────────────────
+$('#export-btn').addEventListener('click', () => {
+  const now = Date.now();
+  const blob = new Blob([JSON.stringify(toExport(loadSessions(), now), null, 2)],
+                        { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = exportFilename(now);
+  a.click();
+  // 클릭 직후 바로 revoke하면 브라우저가 다운로드를 큐에 넣기 전에
+  // URL이 무효화될 수 있다. 다음 이벤트 루프 틱으로 미룬다.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+});
 
 // ── 명상 중 ────────────────────────────────────────────
 const MIN_RECORD_SEC = 30;
