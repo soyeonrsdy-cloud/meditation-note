@@ -3,6 +3,7 @@ import {
   loadSessions, weeklyCount, storageAvailable,
   formatRemaining, formatMinutes, formatClock,
   makeSession, addSession, saveActive, clearActive,
+  patchSession, moodName,
 } from './store.js';
 import { createTimer, arcOffset, elapsedSec } from './timer.js';
 import { startLoop, stopLoop, ringBell } from './audio.js';
@@ -106,6 +107,47 @@ function showMood() {
   $('#mood-meta').textContent = `${formatMinutes(s.actualSec)} · ${formatClock(s.startedAt)}`;
   show('mood');
 }
+
+// ── 기분 → 쓰기 ────────────────────────────────────────
+$('#mood-buttons').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-mood]');
+  if (!btn) return;
+  const mood = Number(btn.dataset.mood);
+  state.session = patchSession(state.session.id, { mood }) ?? state.session;
+  showWrite();
+});
+
+$('#mood-skip').addEventListener('click', () => showWrite());
+
+function showWrite() {
+  const s = state.session;
+  const name = moodName(s.mood);
+  const dot = $('#write-mood-dot');
+
+  dot.hidden = name === null;
+  // .dot이 display:block을 가지고 있어 hidden 속성만으로는 실제로 감춰지지 않는다
+  // (일반 author 규칙이 UA의 [hidden] 규칙을 이긴다). 인라인 style로 확실히 없앤다.
+  dot.style.display = name === null ? 'none' : '';
+  dot.className = name === null ? 'dot dot--sm' : `dot dot--sm dot--${s.mood}`;
+  $('#write-meta').textContent = name
+    ? `${name} · ${formatMinutes(s.actualSec)}`
+    : formatMinutes(s.actualSec);
+
+  const input = $('#note-input');
+  input.value = s.note || '';
+  // 키보드를 자동으로 올리지 않는다. 명상 끝의 고요를 깨지 않게.
+  input.blur();
+
+  show('write', { fade: true });
+}
+
+$('#save-btn').addEventListener('click', () => {
+  // 빈 채로 눌러도 된다. 세션과 기분은 이미 저장돼 있다.
+  patchSession(state.session.id, { note: $('#note-input').value.trim() });
+  state.session = null;
+  refreshHome();
+  show('home');
+});
 
 function beginSession(minutes, resumeFrom) {
   const active = timer.start({ minutes, startedAt: resumeFrom });
