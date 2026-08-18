@@ -179,12 +179,6 @@ const glow = $('#sit-glow');
 const remainingEl = $('#sit-remaining');
 let hideRemainingId = null;
 
-// #audio-warning은 원래 시작 화면에 있다. 하지만 시작 버튼 핸들러도, 아래의 복구 로직도
-// 경고 표시 여부를 정한 직후 곧바로 명상 중 화면으로 전환해 버려서, 시작 화면에 그대로
-// 두면 화면이 그려질 틈도 없이 사라진다 — 사용자는 소리가 안 나는 이유를 영영 못 본다.
-// 실제로 보여야 할 명상 중 화면으로 옮겨 둔다.
-document.querySelector('[data-screen="sit"]').insertBefore($('#audio-warning'), $('#quit-btn'));
-
 const timer = createTimer({
   onTick(remainingMs, p) {
     arc.setAttribute('stroke-dashoffset', String(arcOffset(p, ARC_CIRCUMFERENCE)));
