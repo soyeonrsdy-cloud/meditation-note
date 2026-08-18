@@ -259,6 +259,52 @@ test('저장: 깨진 진행 중 세션은 조용히 버려진다', () => {
   assert.equal(keyValue, null);
 });
 
+test('저장: 진행 중 세션 - 정상 객체는 그대로 돌아온다', () => {
+  resetForTest();
+  const active = { startedAt: 100, plannedSec: 600, endTime: 600100 };
+  saveActive(active);
+  assert.deepEqual(loadActive(), active);
+});
+
+test('저장: 진행 중 세션 - startedAt이 없으면 null이고 키가 지워진다', () => {
+  resetForTest();
+  writeRawForTest('meditation.active.v1', JSON.stringify({ plannedSec: 600, endTime: 600100 }));
+  assert.equal(loadActive(), null);
+  assert.equal(readRawForTest('meditation.active.v1'), null);
+});
+
+test('저장: 진행 중 세션 - plannedSec이 없으면 null', () => {
+  resetForTest();
+  writeRawForTest('meditation.active.v1', JSON.stringify({ startedAt: 100, endTime: 600100 }));
+  assert.equal(loadActive(), null);
+  assert.equal(readRawForTest('meditation.active.v1'), null);
+});
+
+test('저장: 진행 중 세션 - plannedSec이 0이면 null', () => {
+  resetForTest();
+  writeRawForTest('meditation.active.v1', JSON.stringify({ startedAt: 100, plannedSec: 0, endTime: 600100 }));
+  assert.equal(loadActive(), null);
+});
+
+test('저장: 진행 중 세션 - plannedSec이 문자열이면 null', () => {
+  resetForTest();
+  writeRawForTest('meditation.active.v1', JSON.stringify({ startedAt: 100, plannedSec: '600', endTime: 600100 }));
+  assert.equal(loadActive(), null);
+});
+
+test('저장: 진행 중 세션 - endTime이 없으면 null', () => {
+  resetForTest();
+  writeRawForTest('meditation.active.v1', JSON.stringify({ startedAt: 100, plannedSec: 600 }));
+  assert.equal(loadActive(), null);
+});
+
+test('저장: 진행 중 세션 - 파싱 불가한 문자열은 기존처럼 null', () => {
+  resetForTest();
+  writeRawForTest('meditation.active.v1', '{not valid json');
+  assert.equal(loadActive(), null);
+  assert.equal(readRawForTest('meditation.active.v1'), null);
+});
+
 test('저장: localStorage가 있으면 실제로 거기에 쓴다', () => {
   const originalLocalStorage = globalThis.localStorage;
   const m = new Map();

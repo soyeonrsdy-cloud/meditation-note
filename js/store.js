@@ -199,12 +199,25 @@ export function removeSession(id) {
 export function loadActive() {
   const raw = read(ACTIVE_KEY);
   if (!raw) return null;
+  let parsed;
   try {
-    return JSON.parse(raw);
+    parsed = JSON.parse(raw);
   } catch {
     drop(ACTIVE_KEY);
     return null;
   }
+  // 형태가 깨진 값은(직접 localStorage를 건드리지 않는 한 나오지 않지만)
+  // makeSession()에서 RangeError를 던지거나 NaN이 번지게 하므로 여기서 걸러낸다.
+  if (
+    !parsed || typeof parsed !== 'object'
+    || !Number.isFinite(parsed.startedAt)
+    || !Number.isFinite(parsed.plannedSec) || parsed.plannedSec <= 0
+    || !Number.isFinite(parsed.endTime)
+  ) {
+    drop(ACTIVE_KEY);
+    return null;
+  }
+  return parsed;
 }
 
 export function saveActive(active) {
