@@ -125,9 +125,6 @@ function showWrite() {
   const dot = $('#write-mood-dot');
 
   dot.hidden = name === null;
-  // .dot이 display:block을 가지고 있어 hidden 속성만으로는 실제로 감춰지지 않는다
-  // (일반 author 규칙이 UA의 [hidden] 규칙을 이긴다). 인라인 style로 확실히 없앤다.
-  dot.style.display = name === null ? 'none' : '';
   dot.className = name === null ? 'dot dot--sm' : `dot dot--sm dot--${s.mood}`;
   $('#write-meta').textContent = name
     ? `${name} · ${formatMinutes(s.actualSec)}`
